@@ -1,0 +1,7 @@
+services:
+  celltrack:
+    build: .
+    network_mode: none
+    cpus: 1
+    mem_limit: 96m
+    stdin_open: true

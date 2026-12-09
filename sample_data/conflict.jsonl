@@ -1,0 +1,7 @@
+{"op":"open","id":"tape","box":[10,0,10],"period":10,"frames":[[0,0],[5,0],[0,0]]}
+{"op":"images","id":"tape","step":0}
+{"op":"images","id":"tape","step":1}
+{"op":"publish","id":"tape","offers":[{"name":"follow-positive","winding":[1,0]},{"name":"follow-negative","winding":[-1,0]}]}
+{"op":"flux","id":"tape","axis":0,"phase":2,"start":0,"stop":2}
+{"op":"flux","id":"tape","axis":0,"phase":2,"start":1,"stop":2}
+{"op":"publish","id":"tape","offers":[{"name":"later","winding":[0,0]}]}
