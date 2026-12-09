@@ -71,3 +71,37 @@ class TestPublication(unittest.TestCase):
         self.assertEqual(empty.winding, (0, 0))
         self.assertEqual(empty.claims, ())
         self.assertEqual(len(empty.points), 3)
+
+    def test_issue_fulfills_as_many_groups_as_possible(self):
+        tape = Tape.from_values([10, 0, 10], 10, [[0, 0], [5, 0], [0, 0]])
+        offers = (Offer('one-positive', (1, 0)), Offer('neg-a', (-1, 0)), Offer('neg-b', (-1, 0)))
+        edition = issue(tape, scan(tape), offers)
+        self.assertEqual(edition.winding, (-1, 0))
+        self.assertEqual(edition.claims, ('neg-a', 'neg-b'))
+        self.assertEqual(edition.points, ((0, 0), (-5, 0), (-10, 0)))
+
+    def test_issue_tie_breaks_to_a_stable_legal_track(self):
+        tape = Tape.from_values([10, 0, 10], 10, [[0, 0], [5, 0], [0, 0]])
+        offers = (Offer('follow-positive', (1, 0)), Offer('follow-negative', (-1, 0)))
+        candidates = scan(tape)
+        first = issue(tape, candidates, offers)
+        second = issue(tape, candidates, offers)
+        self.assertEqual(first.lifts, second.lifts)
+        self.assertEqual(first.winding, (-1, 0))
+        self.assertEqual(len(first.claims), 1)
+        for step, (a, b) in enumerate(zip(first.lifts, first.lifts[1:])):
+            self.assertIn((b[0] - a[0], b[1] - a[1]), candidates[step])
+
+    def test_unreachable_windings_leave_offers_unmet(self):
+        tape = Tape.from_values([10, 0, 10], 10, [[0, 0], [4, 0], [0, 0]])
+        offers = (Offer('negative', (-1, 0)), Offer('stationary-a', (0, 0)), Offer('stationary-b', (0, 0)))
+        edition = issue(tape, scan(tape), offers)
+        self.assertEqual(edition.winding, (0, 0))
+        self.assertEqual(edition.claims, ('stationary-a', 'stationary-b'))
+
+    def test_tilted_track_unwraps_across_replica_cells(self):
+        tape = Tape.from_values([16, 1, 1], 11, [[0, 0], [5, 0], [0, 0]])
+        edition = issue(tape, scan(tape), (Offer('closed', (0, 0)),))
+        self.assertEqual(edition.lifts, ((0, 0), (0, -4), (0, 0)))
+        self.assertEqual(edition.points, ((0, 0), (5, -44), (0, 0)))
+        self.assertEqual(edition.claims, ('closed',))

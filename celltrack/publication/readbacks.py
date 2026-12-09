@@ -11,8 +11,12 @@ def flux(edition: Edition, raw_axis: object, raw_phase: object, raw_start: objec
     axis = checked_int(raw_axis, 'axis', 0, 1)
     phase = checked_int(raw_phase, 'phase', 0, period - 1)
     start, stop = tape.interval(raw_start, raw_stop)
-    points = tape.frames
-    by_step = [int(b[axis] >= phase) - int(a[axis] >= phase)
+    points = edition.points
+    # The plane repeats as phase + k * period; a frame exactly on a plane
+    # counts toward the greater side, so each leg contributes the difference
+    # of plane floors between its unwrapped endpoints and the per-leg counts
+    # telescope across any split at a recorded frame.
+    by_step = [(b[axis] - phase) // period - (a[axis] - phase) // period
                for a, b in zip(points[start:stop], points[start + 1:stop + 1])]
     return {'start': start, 'stop': stop, 'axis': axis, 'phase': phase, 'by_step': by_step,
             'net': sum(by_step), 'forward': sum(max(0, jump) for jump in by_step),

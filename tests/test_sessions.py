@@ -93,3 +93,35 @@ class TestSession(unittest.TestCase):
         self.assertEqual(replies[3]['box'], [3, 2, 1])
         self.assertEqual(replies[4]['box'], [3, 2, 1])
         self.assertEqual([row['id'] for row in replies[5]['tapes']], ['a', 'b'])
+
+    def test_tilted_session_previews_true_images_and_counts_planes(self):
+        source = {'id': 'tilt', 'op': 'open', 'box': [16, 1, 1], 'period': 11,
+                  'frames': [[0, 0], [5, 0], [0, 0]]}
+        images = {'id': 'tilt', 'op': 'images', 'step': 0}
+        publish = {'id': 'tilt', 'op': 'publish', 'offers': [{'name': 'closed', 'winding': [0, 0]}]}
+        whole = {'id': 'tilt', 'op': 'flux', 'axis': 1, 'phase': 5, 'start': 0, 'stop': 2}
+        half = {'id': 'tilt', 'op': 'flux', 'axis': 1, 'phase': 5, 'start': 0, 'stop': 1}
+        replay = {'id': 'tilt', 'op': 'publish', 'offers': [{'name': 'other', 'winding': [1, 0]}]}
+        _, preview, issued, flux_whole, flux_half, again = process(
+            [source, images, publish, whole, half, replay])
+        self.assertEqual(preview['shifts'], [[0, -4]])
+        self.assertEqual(preview['distance_sq_numerator'], 3232)
+        self.assertEqual(issued['points'], [[0, 0], [5, -44], [0, 0]])
+        self.assertEqual(issued['claims'], ['closed'])
+        self.assertEqual(flux_whole['by_step'], [-4, 4])
+        self.assertEqual(flux_half['by_step'], [-4])
+        self.assertEqual(flux_half['net'] + flux_whole['by_step'][1], flux_whole['net'])
+        self.assertEqual(again, issued)
+
+    def test_wide_scale_tie_previews_both_images_and_publishes_stably(self):
+        period = 10**18
+        source = {'id': 'wide', 'op': 'open', 'box': [10, 0, 10], 'period': period,
+                  'frames': [[0, 0], [period // 2, 0], [0, 0]]}
+        images = {'id': 'wide', 'op': 'images', 'step': 0}
+        publish = {'id': 'wide', 'op': 'publish',
+                   'offers': [{'name': 'left', 'winding': [-1, 0]}, {'name': 'stay', 'winding': [0, 0]}]}
+        _, preview, issued, again = process([source, images, publish, publish])
+        self.assertEqual(preview['shifts'], [[-1, 0], [0, 0]])
+        self.assertEqual(issued['winding'], [-1, 0])
+        self.assertEqual(issued['claims'], ['left'])
+        self.assertEqual(again, issued)

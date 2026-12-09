@@ -6,14 +6,14 @@ An `id` names a tape within the current process. Replies include `op` and `id` f
 |---|---|---|
 | `open` | `id`, `box`, `period`, `frames` | Cell and frame count. Reopening identical samples reads status. |
 | `source` | `id` | Original wrapped frames and cell. |
-| `images` | `id`, `step` | Neighboring image shifts and their distance measure. |
+| `images` | `id`, `step` | All nearest image shifts by exact Euclidean distance and their distance measure. |
 | `leg` | `id`, `step`, `shift` | One submitted image with exact displacement, distance and status. |
 | `audit` | `id`, `shifts` | Trial path from one image shift per leg, with flagged noncandidate legs. |
-| `publish` | `id`, `offers` | Actual unwrapped points, winding and issued report names. |
+| `publish` | `id`, `offers` | Actual unwrapped points, winding and issued report names. The track uses a nearest image per leg and fulfills as many offer groups as possible. |
 | `read` | `id` | Current immutable edition receipt. |
 | `report` | `id`, `name` | Requested winding and actual status of an original offer. |
 | `ledger` | `id` | Issued and unmet offers from the original publication. |
-| `flux` | `id`, `axis`, `phase`, `start`, `stop` | Per-leg signed plane counts, total and separate directional counts. |
+| `flux` | `id`, `axis`, `phase`, `start`, `stop` | Per-leg signed counts across every same-phase periodic plane met by the unwrapped track, total and separate directional counts. |
 | `profile` | `id`, `axis`, `phases`, `start`, `stop` | Flux from the same edition for up to 24 distinct phase planes. |
 | `csv` | `id`, `start`, `stop` | Exact native coordinates and image indices in CSV. |
 | `position` | `id`, `start`, `stop` | Native coordinates, Cartesian numerators and cell-image indices. |

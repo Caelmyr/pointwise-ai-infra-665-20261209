@@ -23,6 +23,35 @@ class TestReadback(unittest.TestCase):
         self.assertEqual(outbound['net'] + inbound['net'], whole['net'])
         self.assertEqual((whole['forward'], whole['backward']), (1, 1))
 
+    def test_unwrapped_leg_counts_every_same_phase_plane(self):
+        tape = Tape.from_values([16, 1, 1], 11, [[0, 0], [5, 0], [0, 0]])
+        edition = Edition(tape, ((0, 0), (0, -4), (0, 0)), ())
+        whole = flux(edition, 1, 5, 0, 2)
+        self.assertEqual(whole['by_step'], [-4, 4])
+        self.assertEqual((whole['net'], whole['forward'], whole['backward']), (0, 4, 4))
+        for cut in (0, 1, 2):
+            left = flux(edition, 1, 5, 0, cut)
+            right = flux(edition, 1, 5, cut, 2)
+            self.assertEqual(left['by_step'] + right['by_step'], whole['by_step'])
+            self.assertEqual(left['net'] + right['net'], whole['net'])
+            self.assertEqual(left['forward'] + right['forward'], whole['forward'])
+            self.assertEqual(left['backward'] + right['backward'], whole['backward'])
+
+    def test_frame_exactly_on_plane_belongs_to_higher_side(self):
+        tape = Tape.from_values([4, 0, 4], 10, [[0, 0], [3, 0], [6, 0], [3, 0], [0, 0]])
+        edition = Edition(tape, ((0, 0),) * 5, ())
+        self.assertEqual(flux(edition, 0, 3, 0, 4)['by_step'], [1, 0, 0, -1])
+        self.assertEqual(flux(edition, 0, 6, 0, 4)['by_step'], [0, 1, -1, 0])
+
+    def test_wide_scale_flux_stays_exact(self):
+        period = 10**18
+        tape = Tape.from_values([10, 0, 10], period, [[0, 0], [period // 2, 0], [0, 0]])
+        edition = Edition(tape, ((0, 0), (-1, 0), (-1, 0)), ())
+        row = flux(edition, 0, period // 2, 0, 2)
+        self.assertEqual(row['by_step'], [0, -1])
+        self.assertEqual(flux(edition, 0, period // 2, 0, 1)['net'] +
+                         flux(edition, 0, period // 2, 1, 2)['net'], row['net'])
+
     def test_phase_profile_preserves_plane_order(self):
         result = phase_profile(self.edition, 0, [9, 7, 0], 0, 2)
         self.assertEqual([row['phase'] for row in result['planes']], [9, 7, 0])

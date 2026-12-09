@@ -90,3 +90,31 @@ class TestPeriodic(unittest.TestCase):
             rotated = inspect_leg(tape, holds, step, list(holds[step][0]))
             self.assertEqual(first['native_displacement'], rotated['native_displacement'])
             self.assertEqual(first['distance_sq_numerator'], rotated['distance_sq_numerator'])
+
+    def test_tilted_cell_nearest_image_spans_replica_cells(self):
+        tape = Tape.from_values([16, 1, 1], 11, [[0, 0], [5, 0], [0, 0]])
+        steps = scan(tape)
+        self.assertEqual(steps, (((0, -4),), ((0, 4),)))
+        for step, shift in enumerate(((0, -4), (0, 4))):
+            row = preview(tape, steps, step)
+            self.assertEqual(row['shifts'], (shift,))
+            self.assertEqual(row['distance_sq_numerator'], 3232)
+            self.assertLess(row['distance_sq_numerator'], 6400)
+
+    def test_half_period_tie_lists_every_equidistant_image(self):
+        period = 10**18
+        exact = Tape.from_values([10, 0, 10], period, [[0, 0], [period // 2, 0], [0, 0]])
+        self.assertEqual(scan(exact)[0], ((-1, 0), (0, 0)))
+        under = Tape.from_values([10, 0, 10], period, [[0, 0], [period // 2 - 1, 0], [0, 0]])
+        self.assertEqual(scan(under)[0], ((0, 0),))
+        over = Tape.from_values([10, 0, 10], period, [[0, 0], [period // 2 + 1, 0], [0, 0]])
+        self.assertEqual(scan(over)[0], ((-1, 0),))
+
+    def test_sheared_corner_hop_splits_tie_by_actual_distance(self):
+        period = 10**18
+        tape = Tape.from_values([10, 3, 10], period,
+                                [[0, 0], [period // 2, period // 2], [0, 0]])
+        self.assertEqual(scan(tape)[0], ((-1, 0), (0, -1)))
+        orthogonal = Tape.from_values([10, 0, 10], period,
+                                      [[0, 0], [period // 2, period // 2], [0, 0]])
+        self.assertEqual(scan(orthogonal)[0], ((-1, -1), (-1, 0), (0, -1), (0, 0)))
